@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -201,6 +202,11 @@ def login(body: InicioSesionIn, request: Request, db: Session = Depends(get_db))
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
 
     intentos_login.limpiar(clave)
+    # DESARROLLADOR_INICIAL: en el plan gratuito de Render no hay terminal; al entrar con esa cuenta
+    # se le asigna el rol desarrollador. Puede quitarse la variable cuando ya no haga falta.
+    if usuario.role != "desarrollador" and os.environ.get("DESARROLLADOR_INICIAL", "").strip() == usuario.username:
+        usuario.role = "desarrollador"
+        registrar(db, usuario.id, "auth.rol_desarrollador_inicial", "")
     asegurar_espacio_personal(db, usuario)
     registrar(db, usuario.id, "auth.login", "")
     return _respuesta_token(usuario)
