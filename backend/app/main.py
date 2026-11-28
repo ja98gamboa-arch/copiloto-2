@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -5,14 +6,32 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
-from .db import init_db
+from .db import init_db, nueva_sesion
+from .models import User
 from .routers import academico, alumnos, auth, grupos, formatos, ia, instituciones, materiales, planeaciones
 from .seguridad_web import instalar_encabezados_seguridad
+
+
+def promover_desarrollador_inicial() -> None:
+    """Si DESARROLLADOR_INICIAL trae un usuario existente, le asigna el rol desarrollador al arrancar.
+    Sirve para el plan gratuito de Render, que no tiene terminal. Puede quitarse la variable después."""
+    usuario = os.environ.get("DESARROLLADOR_INICIAL", "").strip()
+    if not usuario:
+        return
+    sesion = nueva_sesion()
+    try:
+        cuenta = sesion.query(User).filter(User.username == usuario).first()
+        if cuenta is not None and cuenta.role != "desarrollador":
+            cuenta.role = "desarrollador"
+            sesion.commit()
+    finally:
+        sesion.close()
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    promover_desarrollador_inicial()
     yield
 
 
