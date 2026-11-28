@@ -1,0 +1,16 @@
+node_modules/
+dist/
+backend/.venv/
+backend/data/
+backend/.env
+.env
+__pycache__/
+.pytest_cache/
+
+servidor.json
+
+backend/build-desktop/
+backend/build/
+backend/dist/
+release/
+*.db
