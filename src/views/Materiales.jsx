@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FolderOpen, Sparkles, Trash2, Upload } from "lucide-react";
+import { FolderOpen, Search, Sparkles, Trash2, Upload } from "lucide-react";
 import { BASE } from "../config.js";
 import { api, getToken } from "../api.js";
 
@@ -25,6 +25,9 @@ export default function Materiales() {
   const [abierto, setAbierto] = useState(null);
   const [propuesta, setPropuesta] = useState(null);
   const [pensando, setPensando] = useState(null);
+  const [termino, setTermino] = useState("");
+  const [resultadosBusqueda, setResultadosBusqueda] = useState(null);
+  const [buscando, setBuscando] = useState(false);
 
   useEffect(() => {
     api("/grupos")
@@ -51,6 +54,24 @@ export default function Materiales() {
 
   const asignaturas = [...new Set(materiales.map((m) => m.asignatura))].sort();
   const visibles = filtroAsignatura ? materiales.filter((m) => m.asignatura === filtroAsignatura) : materiales;
+
+  async function buscarEnTextos(evento) {
+    evento.preventDefault();
+    const q = termino.trim();
+    if (q.length < 2) {
+      setError("Escriba al menos 2 caracteres para buscar.");
+      return;
+    }
+    setBuscando(true);
+    setError("");
+    try {
+      setResultadosBusqueda(await api(`/materiales/buscar?q=${encodeURIComponent(q)}`));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBuscando(false);
+    }
+  }
 
   async function subir(evento) {
     evento.preventDefault();
@@ -165,6 +186,45 @@ export default function Materiales() {
               </button>
             </div>
           </form>
+
+          <form onSubmit={buscarEnTextos} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-4">
+            <Search size={16} className="text-slate-400" />
+            <input
+              className="min-w-[200px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="Buscar un tema o palabra dentro de sus PDF, Word y TXT (todos sus grupos)"
+              maxLength={120}
+              value={termino}
+              onChange={(e) => setTermino(e.target.value)}
+            />
+            <button type="submit" disabled={buscando} className={`${BOTON} border-slate-300 bg-white`}>
+              {buscando ? "Buscando..." : "Buscar"}
+            </button>
+            {resultadosBusqueda && (
+              <button type="button" className="text-sm text-slate-500 hover:underline" onClick={() => { setResultadosBusqueda(null); setTermino(""); }}>
+                Limpiar
+              </button>
+            )}
+          </form>
+
+          {resultadosBusqueda && (
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-sm text-slate-600">
+                {resultadosBusqueda.length === 0 ? "No encontramos ese texto en sus materiales." : `Encontrado en ${resultadosBusqueda.length} material(es):`}
+              </p>
+              {resultadosBusqueda.map((r) => (
+                <div key={r.id} className="border-t border-slate-100 pt-3 first:border-0 first:pt-0">
+                  <p className="font-medium">
+                    {r.nombre} <span className="text-xs font-normal text-slate-500">· {r.asignatura}</span>
+                  </p>
+                  <ul className="mt-1 space-y-1 text-sm text-slate-700">
+                    {r.fragmentos.map((f, i) => (
+                      <li key={i}>“{f}”</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Materiales del grupo</h2>

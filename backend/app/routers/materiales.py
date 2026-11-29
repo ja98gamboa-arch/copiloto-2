@@ -108,6 +108,49 @@ def listar(
     return [_resumen(m) for m in consulta.order_by(ClaseMaterial.asignatura, ClaseMaterial.nombre).all()]
 
 
+MAX_RESULTADOS_BUSQUEDA = 50
+MAX_FRAGMENTOS_POR_MATERIAL = 3
+CONTEXTO_BUSQUEDA = 70
+
+
+@router.get("/buscar")
+def buscar(
+    q: str = Query(min_length=2, max_length=120),
+    usuario: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Busca un texto dentro de los materiales del usuario y devuelve fragmentos con contexto."""
+    termino = q.strip().lower()
+    if len(termino) < 2:
+        raise HTTPException(status_code=422, detail="Escriba al menos 2 caracteres para buscar.")
+    materiales = (
+        db.query(ClaseMaterial)
+        .filter(ClaseMaterial.owner_id == usuario.id)
+        .order_by(ClaseMaterial.asignatura, ClaseMaterial.nombre)
+        .all()
+    )
+    resultados = []
+    for m in materiales:
+        texto = m.texto or ""
+        minusculas = texto.lower()
+        fragmentos = []
+        inicio = 0
+        while len(fragmentos) < MAX_FRAGMENTOS_POR_MATERIAL:
+            posicion = minusculas.find(termino, inicio)
+            if posicion < 0:
+                break
+            desde = max(0, posicion - CONTEXTO_BUSQUEDA)
+            hasta = min(len(texto), posicion + len(termino) + CONTEXTO_BUSQUEDA)
+            fragmento = " ".join(texto[desde:hasta].split())
+            fragmentos.append(("…" if desde > 0 else "") + fragmento + ("…" if hasta < len(texto) else ""))
+            inicio = posicion + len(termino)
+        if fragmentos:
+            resultados.append({**_resumen(m), "fragmentos": fragmentos})
+            if len(resultados) >= MAX_RESULTADOS_BUSQUEDA:
+                break
+    return resultados
+
+
 @router.get("/{material_id}")
 def detalle(material_id: int, usuario: User = Depends(get_current_user), db: Session = Depends(get_db)):
     m = _obtener_propio(db, usuario, material_id)

@@ -162,3 +162,25 @@ def test_propuesta_con_contenidos_que_no_son_lista_responde_503(ctx, monkeypatch
     monkeypatch.setattr("app.materiales.obtener_proveedor", lambda *_, **__: ProveedorFalso(json.dumps(datos)))
     mid = subir(ctx, "uno.txt", b"uno").json()["id"]
     assert ctx["client"].post(f"/materiales/{mid}/propuesta", headers=cabecera(ctx["docente"])).status_code == 503
+
+
+def test_busca_texto_en_materiales_propios(ctx):
+    subir(ctx, "fracciones.txt", "Las fracciones equivalentes tienen el mismo valor en la recta numérica.".encode())
+    subir(ctx, "historia.txt", "La independencia de México inició en 1810.".encode(), asignatura="Historia")
+    r = ctx["client"].get("/materiales/buscar", params={"q": "FRACCIONES"}, headers=cabecera(ctx["docente"]))
+    assert r.status_code == 200, r.text
+    resultados = r.json()
+    assert [m["nombre"] for m in resultados] == ["fracciones.txt"]
+    assert any("fracciones" in f.lower() for f in resultados[0]["fragmentos"])
+
+
+def test_busqueda_no_muestra_materiales_de_otro_docente(ctx):
+    subir(ctx, "secreto.txt", "Contenido privado del docente uno.".encode())
+    r = ctx["client"].get("/materiales/buscar", params={"q": "privado"}, headers=cabecera(ctx["otro"]))
+    assert r.status_code == 200
+    assert r.json() == []
+
+
+def test_busqueda_exige_al_menos_dos_caracteres(ctx):
+    r = ctx["client"].get("/materiales/buscar", params={"q": "a"}, headers=cabecera(ctx["docente"]))
+    assert r.status_code == 422
