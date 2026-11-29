@@ -11,6 +11,7 @@ Lo que se lee se convierte en un DOCX; a partir de ahí se usan los campos, la v
 import base64
 import io
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -139,10 +140,16 @@ def extraer_lineas(contenido: bytes, extension: str, usuario=None) -> tuple[list
     raise LecturaError("No pudimos leer el documento escaneado.")
 
 
+_CONTROL_NO_PERMITIDO = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
 def docx_desde_lineas(lineas: list[str]) -> bytes:
     documento = docx.Document()
     for linea in lineas:
-        documento.add_paragraph(linea)
+        # El texto de PDF y OCR puede traer saltos de página o bytes nulos que Word no acepta.
+        limpia = _CONTROL_NO_PERMITIDO.sub("", linea)
+        if limpia.strip():
+            documento.add_paragraph(limpia)
     salida = io.BytesIO()
     documento.save(salida)
     return salida.getvalue()
