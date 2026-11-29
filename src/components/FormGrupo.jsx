@@ -7,6 +7,7 @@ export const NIVELES = [
   ["primaria", "Primaria"],
   ["secundaria", "Secundaria"],
   ["preparatoria", "Preparatoria"],
+  ["universidad", "Universidad"],
 ];
 
 const VACIO = { nombre: "", nivel: "secundaria", institucion_id: "", horario: "", recursos: "" };
