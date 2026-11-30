@@ -6,9 +6,8 @@ import Alumnos from "../components/Alumnos.jsx";
 import EventosGrupo from "../components/EventosGrupo.jsx";
 import CalificacionesGrupo from "../components/CalificacionesGrupo.jsx";
 import HistorialAlumnos from "../components/HistorialAlumnos.jsx";
+import AsistenciaGrupo from "../components/AsistenciaGrupo.jsx";
 
-// Las secciones sin fase todavía no tienen funciones. Se muestran como "próximamente",
-// sin botones, para no presentar datos ni acciones que no existan.
 export const SECCIONES = [
   { id: "info", nombre: "Información general" },
   { id: "alumnos", nombre: "Alumnos" },
@@ -16,7 +15,7 @@ export const SECCIONES = [
   { id: "evaluaciones", nombre: "Evaluaciones" },
   { id: "calificaciones", nombre: "Calificaciones" },
   { id: "historial", nombre: "Historial académico" },
-  { id: "asistencia", nombre: "Asistencia", fase: 6, descripcion: "registro de asistencia por clase" },
+  { id: "asistencia", nombre: "Asistencia" },
 ];
 
 export default function GrupoDetalle({ grupoId, onVolver }) {
@@ -59,7 +58,6 @@ export default function GrupoDetalle({ grupoId, onVolver }) {
   if (!detalle) return <p className="text-slate-500">Cargando grupo...</p>;
 
   const nivel = NIVELES.find(([valor]) => valor === detalle.nivel)?.[1];
-  const seccionActual = SECCIONES.find((s) => s.id === seccion);
 
   return (
     <section className="max-w-5xl">
@@ -122,15 +120,7 @@ export default function GrupoDetalle({ grupoId, onVolver }) {
       {seccion === "evaluaciones" && <EventosGrupo grupoId={grupoId} tipo="evaluacion" onCambio={recargarDetalle} />}
       {seccion === "calificaciones" && <CalificacionesGrupo grupoId={grupoId} onCambio={recargarDetalle} />}
       {seccion === "historial" && <HistorialAlumnos grupoId={grupoId} />}
-
-      {seccionActual?.fase && (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-          <h2 className="font-semibold">{seccionActual.nombre}</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Esta sección se construye en la fase {seccionActual.fase}: {seccionActual.descripcion}. Hoy no tiene funciones.
-          </p>
-        </div>
-      )}
+      {seccion === "asistencia" && <AsistenciaGrupo grupoId={grupoId} onCambio={recargarDetalle} />}
     </section>
   );
 }

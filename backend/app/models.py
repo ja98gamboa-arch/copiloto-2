@@ -146,6 +146,9 @@ class Group(Base):
     evaluaciones: Mapped[list["Evaluacion"]] = relationship(
         back_populates="grupo", cascade="all, delete-orphan"
     )
+    sesiones: Mapped[list["SesionClase"]] = relationship(
+        back_populates="grupo", cascade="all, delete-orphan"
+    )
 
 
 class Alumno(Base):
@@ -161,6 +164,9 @@ class Alumno(Base):
 
     grupo: Mapped[Group] = relationship(back_populates="alumnos")
     calificaciones: Mapped[list["Calificacion"]] = relationship(
+        back_populates="alumno", cascade="all, delete-orphan"
+    )
+    asistencias: Mapped[list["RegistroAsistencia"]] = relationship(
         back_populates="alumno", cascade="all, delete-orphan"
     )
 
@@ -355,3 +361,45 @@ class AnexoPlaneacion(Base):
     material_id: Mapped[int] = mapped_column(ForeignKey("materiales_clase.id"), index=True)
     orden: Mapped[int] = mapped_column(Integer, default=0)
 
+
+
+ESTADOS_ASISTENCIA = ("asistencia", "falta", "retardo", "justificante")
+
+
+class SesionClase(Base):
+    """Una clase de un grupo en una fecha. Cada grupo tiene como máximo una sesión por día."""
+
+    __tablename__ = "sesiones_clase"
+    __table_args__ = (UniqueConstraint("group_id", "fecha", name="uq_sesion_grupo_fecha"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id"), index=True)
+    fecha: Mapped[date] = mapped_column(Date)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
+
+    grupo: Mapped[Group] = relationship(back_populates="sesiones")
+    registros: Mapped[list["RegistroAsistencia"]] = relationship(
+        back_populates="sesion", cascade="all, delete-orphan"
+    )
+
+
+class RegistroAsistencia(Base):
+    """Estado de asistencia de un alumno en una sesión. Sin registro, se asume 'asistencia'."""
+
+    __tablename__ = "asistencias"
+    __table_args__ = (
+        UniqueConstraint("sesion_id", "alumno_id", name="uq_asistencia_sesion_alumno"),
+        CheckConstraint(
+            "estado IN ('asistencia', 'falta', 'retardo', 'justificante')",
+            name="ck_asistencia_estado",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sesion_id: Mapped[int] = mapped_column(ForeignKey("sesiones_clase.id"), index=True)
+    alumno_id: Mapped[int] = mapped_column(ForeignKey("alumnos.id"), index=True)
+    estado: Mapped[str] = mapped_column(String(20))
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora, onupdate=_ahora)
+
+    sesion: Mapped[SesionClase] = relationship(back_populates="registros")
+    alumno: Mapped["Alumno"] = relationship(back_populates="asistencias")

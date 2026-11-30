@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .db import init_db, nueva_sesion
 from .models import User
-from .routers import academico, alumnos, auth, grupos, formatos, ia, instituciones, materiales, planeaciones
+from .routers import academico, alumnos, asistencia, auth, grupos, formatos, ia, instituciones, materiales, planeaciones
 from .seguridad_web import instalar_encabezados_seguridad
 
 
@@ -52,6 +52,7 @@ def crear_app() -> FastAPI:
     app.include_router(grupos.router)
     app.include_router(alumnos.router)
     app.include_router(academico.router)
+    app.include_router(asistencia.router)
     app.include_router(planeaciones.router)
     app.include_router(formatos.router)
     app.include_router(materiales.router)
