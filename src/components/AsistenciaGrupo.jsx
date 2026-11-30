@@ -88,6 +88,22 @@ export default function AsistenciaGrupo({ grupoId, onCambio }) {
     }
   }
 
+  async function cambiarSuspension(suspendida) {
+    try {
+      const actualizada = await api(`/sesiones/${sesion.id}/suspension`, { method: "PUT", body: { suspendida } });
+      setSesion(actualizada);
+      setCambios({});
+      setAviso({
+        tipo: "ok",
+        texto: suspendida ? "Clase marcada como suspendida. La dosificación se recalculó." : "Suspensión quitada.",
+      });
+      await cargarTodo();
+      onCambio?.();
+    } catch (err) {
+      setAviso({ tipo: "error", texto: err.message });
+    }
+  }
+
   const hayCambios = Object.keys(cambios).length > 0;
 
   return (
@@ -119,12 +135,25 @@ export default function AsistenciaGrupo({ grupoId, onCambio }) {
         <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">Pase de lista del {sesion.fecha}</h2>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => cambiarSuspension(!sesion.suspendida)}
+                className="rounded-lg border border-amber-300 px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-50"
+              >
+                {sesion.suspendida ? "Quitar suspensión" : "Marcar clase suspendida"}
+              </button>
+            </div>
             <button type="button" onClick={eliminar} className="flex items-center gap-2 rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50">
               <Trash2 size={14} /> Eliminar pase
             </button>
           </div>
 
-          {sesion.registros.length === 0 ? (
+          {sesion.suspendida ? (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              Clase suspendida: no se pasa lista y no cuenta en la asistencia. Cuenta como día perdido en la dosificación.
+            </p>
+          ) : sesion.registros.length === 0 ? (
             <p className="text-sm text-slate-600">Este grupo no tiene alumnos activos. Agregue alumnos en la sección Alumnos.</p>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -154,7 +183,7 @@ export default function AsistenciaGrupo({ grupoId, onCambio }) {
             </ul>
           )}
 
-          {sesion.registros.length > 0 && (
+          {!sesion.suspendida && sesion.registros.length > 0 && (
             <div className="flex items-center justify-end gap-3">
               {hayCambios && <span className="text-sm text-amber-700">Hay cambios sin guardar.</span>}
               <button

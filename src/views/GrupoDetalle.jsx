@@ -7,6 +7,7 @@ import EventosGrupo from "../components/EventosGrupo.jsx";
 import CalificacionesGrupo from "../components/CalificacionesGrupo.jsx";
 import HistorialAlumnos from "../components/HistorialAlumnos.jsx";
 import AsistenciaGrupo from "../components/AsistenciaGrupo.jsx";
+import DosificacionGrupo from "../components/DosificacionGrupo.jsx";
 
 export const SECCIONES = [
   { id: "info", nombre: "Información general" },
@@ -16,6 +17,7 @@ export const SECCIONES = [
   { id: "calificaciones", nombre: "Calificaciones" },
   { id: "historial", nombre: "Historial académico" },
   { id: "asistencia", nombre: "Asistencia" },
+  { id: "dosificacion", nombre: "Dosificación" },
 ];
 
 export default function GrupoDetalle({ grupoId, onVolver }) {
@@ -121,6 +123,7 @@ export default function GrupoDetalle({ grupoId, onVolver }) {
       {seccion === "calificaciones" && <CalificacionesGrupo grupoId={grupoId} onCambio={recargarDetalle} />}
       {seccion === "historial" && <HistorialAlumnos grupoId={grupoId} />}
       {seccion === "asistencia" && <AsistenciaGrupo grupoId={grupoId} onCambio={recargarDetalle} />}
+      {seccion === "dosificacion" && <DosificacionGrupo grupoId={grupoId} onCambio={recargarDetalle} />}
     </section>
   );
 }

@@ -24,6 +24,12 @@ COLUMNAS_NUEVAS = {
         ("aviso_aceptado_en", "TIMESTAMP"),
         ("preferencias", "JSON"),
     ],
+    "groups": [
+        ("dias_clase", "JSON NOT NULL DEFAULT '[]'"),
+    ],
+    "sesiones_clase": [
+        ("suspendida", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ],
     "instituciones": [
         ("tipo", "VARCHAR(20) NOT NULL DEFAULT 'institucional'"),
         ("propietario_id", "INTEGER REFERENCES users(id)"),

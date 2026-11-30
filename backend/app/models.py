@@ -131,6 +131,8 @@ class Group(Base):
     horario: Mapped[str] = mapped_column(String(120), default="")
     numero_alumnos: Mapped[int] = mapped_column(Integer, default=0)
     recursos: Mapped[str] = mapped_column(Text, default="")
+    # Días de clase como números de semana: 0 = lunes ... 6 = domingo.
+    dias_clase: Mapped[list] = mapped_column(JSON, default=list)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
 
     institucion: Mapped["Institucion"] = relationship()
@@ -375,6 +377,8 @@ class SesionClase(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id"), index=True)
     fecha: Mapped[date] = mapped_column(Date)
+    # Clase suspendida: día perdido. No cuenta en asistencia y reacomoda la dosificación.
+    suspendida: Mapped[bool] = mapped_column(Boolean, default=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_ahora)
 
     grupo: Mapped[Group] = relationship(back_populates="sesiones")

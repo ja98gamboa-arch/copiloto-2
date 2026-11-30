@@ -51,6 +51,8 @@ def _sesion_propia(db: Session, usuario: User, sesion_id: int) -> SesionClase:
 
 
 def _conteo(sesion: SesionClase) -> dict[str, int]:
+    if sesion.suspendida:
+        return {estado: 0 for estado in ESTADOS_ASISTENCIA}
     guardados = _estados_guardados(sesion)
     cuenta = Counter(
         guardados.get(a.id, ESTADO_POR_DEFECTO) for a in _alumnos_activos(sesion.grupo)
@@ -63,13 +65,14 @@ def _resumen_sesion(sesion: SesionClase) -> dict:
         "id": sesion.id,
         "fecha": sesion.fecha.isoformat(),
         "grupo_id": sesion.group_id,
+        "suspendida": sesion.suspendida,
         "conteo": _conteo(sesion),
     }
 
 
 def _detalle_sesion(sesion: SesionClase) -> dict:
     guardados = _estados_guardados(sesion)
-    registros = [
+    registros = [] if sesion.suspendida else [
         {
             "alumno_id": a.id,
             "nombre": a.nombre,
@@ -83,6 +86,10 @@ def _detalle_sesion(sesion: SesionClase) -> dict:
         "grupo_nombre": sesion.grupo.nombre,
         "registros": registros,
     }
+
+
+class SuspensionIn(BaseModel):
+    suspendida: bool
 
 
 @router.get("/grupos/{grupo_id}/sesiones")
@@ -125,6 +132,8 @@ def guardar_asistencia(
     db: Session = Depends(get_db),
 ):
     sesion = _sesion_propia(db, usuario, sesion_id)
+    if sesion.suspendida:
+        raise HTTPException(status_code=422, detail="La clase está suspendida. Quite la suspensión para pasar lista.")
     activos = {a.id for a in _alumnos_activos(sesion.grupo)}
     pedidos = {r.alumno_id: r.estado for r in body.registros}
     if any(alumno_id not in activos for alumno_id in pedidos):
@@ -145,6 +154,25 @@ def guardar_asistencia(
     return _detalle_sesion(sesion)
 
 
+@router.put("/sesiones/{sesion_id}/suspension")
+def cambiar_suspension(
+    sesion_id: int,
+    body: SuspensionIn,
+    usuario: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Marca o quita una clase suspendida (día perdido). Al suspenderla se borra el pase de lista."""
+    sesion = _sesion_propia(db, usuario, sesion_id)
+    sesion.suspendida = body.suspendida
+    if body.suspendida:
+        for registro in list(sesion.registros):
+            db.delete(registro)
+    db.commit()
+    db.refresh(sesion)
+    registrar(db, usuario.id, "asistencia.suspension", f"sesion={sesion.id} suspendida={body.suspendida}")
+    return _detalle_sesion(sesion)
+
+
 @router.delete("/sesiones/{sesion_id}", status_code=204)
 def eliminar_sesion(sesion_id: int, usuario: User = Depends(get_current_user), db: Session = Depends(get_db)):
     sesion = _sesion_propia(db, usuario, sesion_id)
@@ -159,7 +187,7 @@ def eliminar_sesion(sesion_id: int, usuario: User = Depends(get_current_user), d
 def resumen_asistencia(grupo_id: int, usuario: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Cuántas veces tiene cada alumno activo cada estado, sumando todas las sesiones del grupo."""
     grupo = _obtener_propio(db, usuario, grupo_id)
-    mapas = [_estados_guardados(s) for s in grupo.sesiones]
+    mapas = [_estados_guardados(s) for s in grupo.sesiones if not s.suspendida]
     filas = []
     for alumno in _alumnos_activos(grupo):
         cuenta = Counter(m.get(alumno.id, ESTADO_POR_DEFECTO) for m in mapas)
